@@ -30,9 +30,9 @@ const app = new App({
     });
     app.message(/^(popup|pop up).*/, async ({ message, client }) => {
         if (message.channel === process.env.CHANNEL_ID && message.subtype === undefined && "user" in message) {
-            await client.chat.postEphemeral({
+            await client.chat.postMessage({
                 channel: message.channel,
-                user: message.user,
+                text: "this is a popup message",
                 blocks: [
                     {
                         type: "header",
@@ -53,7 +53,7 @@ const app = new App({
                                     emoji: true
                                 },
                                 value: "click_me_123",
-                                action_id: "actionId-0"
+                                action_id: "popup_button"
                             }
                         ]
                     }
@@ -61,6 +61,54 @@ const app = new App({
             })
         }
     });
+    app.action('popup_button', async ({ ack, body, client }) => {
+        await ack();
+        if (!("trigger_id" in body)) return;
+        await client.views.open({
+            trigger_id: body.trigger_id,
+            view: {
+                type: "modal",
+                title: {
+                    type: "plain_text",
+                    text: "My App",
+                    emoji: true
+                },
+                close: {
+                    type: "plain_text",
+                    text: "close popup",
+                    emoji: true
+                },
+                blocks: [
+                    {
+                        type: "header",
+                        text: {
+                            type: "plain_text",
+                            text: "wow this is a really cool popup",
+                            emoji: true
+                        }
+                    },
+                    {
+                        type: "actions",
+                        elements: [
+                            {
+                                type: "button",
+                                text: {
+                                    type: "plain_text",
+                                    text: "click me",
+                                    emoji: true
+                                },
+                                value: "click_me_123",
+                                action_id: "nothing"
+                            }
+                        ]
+                    }
+                ]
+            }
+        });
+    });
+    app.action('nothing', async ({ ack }) => {
+        await ack();
+    })
     await app.start(process.env.PORT || 3000);
     app.logger.info('Your Slack bot is running!');
 })();
